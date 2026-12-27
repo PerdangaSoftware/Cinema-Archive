@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Cinema Archive — IMDb Sync
 // @namespace    https://github.com/PerdangaSoftware/Cinema-Archive
-// @version      2.2.0
+// @version      2.3.0
 // @description  Синхронизирует Watchlist, Watched и оценки (1–10) с IMDb в Cinema Archive по нажатию кнопки.
 // @author       Roman Zhdanov
 // @match        https://www.imdb.com/*
@@ -461,29 +461,58 @@
     });
   }
 
-  function dispatchGitHubSync(inputs) {
+  function ghRequest(method, endpoint, bodyObj) {
     const token = getToken(true);
     if (!token) {
       return Promise.reject(new Error('Токен GitHub не указан'));
     }
 
-    const endpoint = `https://api.github.com/repos/${REPO}/actions/workflows/${WORKFLOW_FILE}/dispatches`;
-    const payload = JSON.stringify({ ref: 'main', inputs });
-
     return new Promise((resolve, reject) => {
       GM_xmlhttpRequest({
-        method: 'POST',
+        method,
         url: endpoint,
         headers: {
           'Authorization': 'token ' + token,
           'Accept': 'application/vnd.github.v3+json',
-          'Content-Type': 'application/json'
+          ...(bodyObj ? { 'Content-Type': 'application/json' } : {})
         },
-        data: payload,
+        data: bodyObj ? JSON.stringify(bodyObj) : undefined,
         onload: (res) => resolve({ status: res.status, text: res.responseText || '' }),
         onerror: () => reject(new Error('Ошибка сети при обращении к GitHub API'))
       });
     });
+  }
+
+  async function uploadSyncPayload(payloadObj) {
+    const fileUrl = `https://api.github.com/repos/${REPO}/contents/data/imdb_sync.json`;
+    const getRes = await ghRequest('GET', `${fileUrl}?ref=main`, null);
+    if (getRes.status === 401) return getRes;
+
+    let sha = '';
+    if (getRes.status === 200) {
+      try {
+        const parsed = JSON.parse(getRes.text);
+        if (parsed && parsed.sha) sha = parsed.sha;
+      } catch (e) {}
+    } else if (getRes.status !== 404) {
+      return getRes;
+    }
+
+    const jsonStr = JSON.stringify(payloadObj);
+    const contentB64 = btoa(unescape(encodeURIComponent(jsonStr)));
+    const body = {
+      message: 'Upload IMDb sync payload',
+      content: contentB64,
+      branch: 'main'
+    };
+    if (sha) body.sha = sha;
+
+    return ghRequest('PUT', fileUrl, body);
+  }
+
+  function dispatchGitHubSync(inputs = {}) {
+    const endpoint = `https://api.github.com/repos/${REPO}/actions/workflows/${WORKFLOW_FILE}/dispatches`;
+    return ghRequest('POST', endpoint, { ref: 'main', inputs });
   }
 
   async function runSync() {
@@ -523,13 +552,16 @@
         if (rtBg) ratingsRes = rtBg;
       }
 
-      const inputs = {};
+      const syncPayload = {
+        processed: false,
+        updated_at: new Date().toISOString()
+      };
       const changes = [];
       const warnings = [];
 
       if (watchlistRes && watchlistRes.validPage && watchlistRes.ids.length > 0) {
         if (watchlistRes.isCompleteList) {
-          inputs.ids = watchlistRes.ids.join(',');
+          syncPayload.ids = watchlistRes.ids;
           changes.push(`Watchlist: <b>${watchlistRes.ids.length}</b>`);
         } else {
           const got = watchlistRes.ids.length;
@@ -543,10 +575,10 @@
       if (ratingsRes && ratingsRes.validPage && ratingsRes.ids.length > 0) {
         const ratingsCount = Object.keys(ratingsRes.ratings || {}).length;
         if (ratingsCount > 0) {
-          inputs.watched_ids = ratingsRes.ids.join(',');
-          inputs.ratings_json = JSON.stringify(ratingsRes.ratings);
+          syncPayload.watched_ids = ratingsRes.ids;
+          syncPayload.ratings = ratingsRes.ratings;
           if (ratingsRes.isCompleteList && ratingsCount >= Math.floor(ratingsRes.ids.length * 0.9)) {
-            inputs.replace_ratings = 'true';
+            syncPayload.replace_ratings = true;
           }
           changes.push(`Watched: <b>${ratingsRes.ids.length}</b> (оценок: <b>${ratingsCount}</b>)`);
         } else {
@@ -556,7 +588,7 @@
         }
       }
 
-      if (!Object.keys(inputs).length) {
+      if (!changes.length) {
         showToast(
           '<div style="font-weight:600;color:#ef4444;margin-bottom:4px;">Cinema Archive Sync</div>' +
           (warnings.length ? warnings.join('<br>') : 'Не удалось получить списки с IMDb. Откройте /watchlist/ или /ratings/ и повторите.'),
@@ -569,10 +601,13 @@
       showToast(
         '<div style="font-weight:600;color:#d4a373;margin-bottom:4px;">Cinema Archive Sync</div>' +
         changes.join('<br>') +
-        '<br>Отправка в GitHub Actions...'
+        '<br>Отправка в GitHub...'
       );
 
-      const res = await dispatchGitHubSync(inputs);
+      const uploadRes = await uploadSyncPayload(syncPayload);
+      const res = (uploadRes.status === 200 || uploadRes.status === 201)
+        ? await dispatchGitHubSync({})
+        : uploadRes;
 
       if (res.status === 204) {
         const warnBlock = warnings.length
