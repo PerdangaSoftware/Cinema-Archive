@@ -2898,8 +2898,11 @@
         : 'Coming Soon &bull; Curate Upcoming Films';
     }
     if (title) {
+      const top10Count = (addModalMode === 'top10' && selectedTop10Year && Array.isArray(yearlyTop10[selectedTop10Year]))
+        ? yearlyTop10[selectedTop10Year].length
+        : 0;
       title.textContent = addModalMode === 'top10'
-        ? `Add Film to Top 10 (${selectedTop10Year})`
+        ? `Add Film to Top 10 (${selectedTop10Year}) — ${top10Count}/10`
         : 'Add to Coming Soon';
     }
     if (input) input.value = '';
@@ -3169,8 +3172,17 @@
       list.push(movie);
       saveCuratedToStorage();
       renderTop10Section();
-      closeAddComingSoonModal();
       showToast('Added "' + (movie.Title || movie.Const) + '" to Top 10 (' + selectedTop10Year + ')');
+      if (list.length >= 10) {
+        closeAddComingSoonModal();
+      } else {
+        const titleEl = document.getElementById('addSoonTitle');
+        if (titleEl) {
+          titleEl.textContent = `Add Film to Top 10 (${selectedTop10Year}) — ${list.length}/10`;
+        }
+        const inputEl = document.getElementById('addSoonInput');
+        renderAddSoonSuggestions(inputEl ? inputEl.value.trim() : '');
+      }
     } catch (e) {}
   }
 
