@@ -255,6 +255,17 @@ def parse_csv_ids(raw):
     return [c.strip() for c in raw.split(',') if is_imdb_id(c)]
 
 
+def parse_yearly_top10(raw):
+    result = {}
+    if not isinstance(raw, dict):
+        return result
+    for year, ids in raw.items():
+        y = str(year).strip()
+        if re.match(r'^\d{4}$', y) and isinstance(ids, list):
+            result[y] = list(dict.fromkeys(filter_imdb_ids(ids)))[:10]
+    return result
+
+
 def update_index_html(html_path, data):
     if not os.path.exists(html_path):
         return
@@ -295,11 +306,14 @@ def main():
     parser.add_argument('--random', action='store_true', help='Pick random film from Ready to Watch')
     args = parser.parse_args()
 
-    curated = load_json(CURATED_PATH, {'favorites': [], 'top10_to_watch': [], 'awaiting_digital': [], 'watched': [], 'ratings': {}, 'cinema_pick': ''})
+    curated = load_json(CURATED_PATH, {'favorites': [], 'top10_to_watch': [], 'awaiting_digital': [], 'watched': [], 'ratings': {}, 'cinema_pick': '', 'yearly_top10': {}, 'yearly_top10_order': []})
     if not isinstance(curated.get('ratings'), dict):
         curated['ratings'] = {}
     if not isinstance(curated.get('cinema_pick'), str):
         curated['cinema_pick'] = ''
+    curated['yearly_top10'] = parse_yearly_top10(curated.get('yearly_top10'))
+    if not isinstance(curated.get('yearly_top10_order'), list):
+        curated['yearly_top10_order'] = []
 
     posters = load_json(POSTERS_PATH, {})
     existing_data = load_json(MOVIES_DATA_PATH, {'favorites': [], 'to_watch': [], 'waiting': [], 'watched_ids': [], 'watched_archive': [], 'ratings': {}, 'all': []})
@@ -341,6 +355,12 @@ def main():
             if 'cinema_pick' in parsed:
                 raw_pick = parsed.get('cinema_pick')
                 curated['cinema_pick'] = raw_pick.strip() if is_imdb_id(raw_pick) else ''
+            if 'yearly_top10' in parsed:
+                curated['yearly_top10'] = parse_yearly_top10(parsed.get('yearly_top10'))
+            if isinstance(parsed.get('yearly_top10_order'), list):
+                curated['yearly_top10_order'] = list(dict.fromkeys(
+                    str(y).strip() for y in parsed['yearly_top10_order'] if re.match(r'^\d{4}$', str(y).strip())
+                ))
         except Exception as e:
             print(f'Error parsing curated JSON: {e}')
 
@@ -444,6 +464,7 @@ def main():
             if c not in curated.get(key, []):
                 curated.setdefault(key, []).append(c)
 
+    yearly_consts = [c for ids in curated.get('yearly_top10', {}).values() for c in ids]
     needed_consts = list(dict.fromkeys(
         provided_ids
         + manual_consts
@@ -452,6 +473,7 @@ def main():
         + list(curated.get('ratings', {}).keys())
         + curated.get('top10_to_watch', [])
         + curated.get('awaiting_digital', [])
+        + yearly_consts
     ))
 
     to_fetch = []
@@ -573,6 +595,35 @@ def main():
         current_pick = ''
     curated['cinema_pick'] = current_pick
 
+    raw_years = curated.get('yearly_top10', {})
+    ordered_years = [
+        str(y).strip() for y in curated.get('yearly_top10_order', [])
+        if str(y).strip() in raw_years
+    ]
+    for y in sorted(raw_years.keys(), reverse=True):
+        if y not in ordered_years:
+            ordered_years.append(y)
+    curated['yearly_top10_order'] = ordered_years
+
+    yearly_top10 = {}
+    for year in ordered_years:
+        year_list = []
+        for idx, const in enumerate(raw_years[year][:10]):
+            item = all_movies_map.get(const) or preserved_movies_map.get(const)
+            if item:
+                top_item = dict(item)
+                top_item['Position'] = f'TOP {str(idx + 1).zfill(2)}'
+                if const in ratings_map:
+                    top_item['Your Rating'] = ratings_map[const]
+                elif curated_has_ratings:
+                    top_item['Your Rating'] = ''
+                if not top_item.get('Poster') and const in posters:
+                    top_item['Poster'] = posters[const]
+                elif top_item.get('Poster') and const not in posters:
+                    posters[const] = top_item['Poster']
+                year_list.append(top_item)
+        yearly_top10[year] = year_list
+
     final_data = {
         'favorites': favorites,
         'to_watch': to_watch,
@@ -581,6 +632,8 @@ def main():
         'watched_archive': watched_archive,
         'ratings': ratings_map,
         'cinema_pick': current_pick,
+        'yearly_top10': yearly_top10,
+        'yearly_top10_order': ordered_years,
         'all': all_movies
     }
 
