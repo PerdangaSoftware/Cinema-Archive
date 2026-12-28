@@ -659,28 +659,6 @@
       "Trailer": "2yqXG3OcpNQ"
     },
     {
-      "Position": "28",
-      "Const": "tt35538033",
-      "Created": "2026-04-30",
-      "Modified": "2026-04-30",
-      "Description": "",
-      "Title": "Resident Evil",
-      "Original Title": "Resident Evil",
-      "URL": "https://www.imdb.com/title/tt35538033/",
-      "Title Type": "Movie",
-      "IMDb Rating": "7.4",
-      "Runtime (mins)": "94",
-      "Year": "2026",
-      "Genres": "Horror",
-      "Num Votes": "154129",
-      "Release Date": "2026-09-18",
-      "Directors": "Zach Cregger",
-      "Your Rating": "8",
-      "Date Rated": "",
-      "Poster": "https://m.media-amazon.com/images/M/MV5BOGZjZWI1NTItOGUwZC00YWZkLWIxZWEtNzE2ZTIxODdjNmZmXkEyXkFqcGc@._V1_FMjpg_UX600_.jpg",
-      "Trailer": "mNd1gb19A-c"
-    },
-    {
       "Position": "17",
       "Const": "tt0249241",
       "Created": "2024-06-10",
@@ -4533,7 +4511,7 @@
     "tt14849194": "8",
     "tt21027780": "8"
   },
-  "cinema_pick": "",
+  "cinema_pick": "tt10236164",
   "all": [
     {
       "Position": "1",
