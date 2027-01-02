@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Cinema Archive — IMDb Sync
 // @namespace    https://github.com/PerdangaSoftware/Cinema-Archive
-// @version      2.3.0
+// @version      2.3.1
 // @description  Синхронизирует Watchlist, Watched и оценки (1–10) с IMDb в Cinema Archive по нажатию кнопки.
 // @author       Roman Zhdanov
 // @match        https://www.imdb.com/*
@@ -294,6 +294,7 @@
   async function fetchImdbList(pathSuffix, isRatingsPage) {
     const userId = getUserId();
     const baseUrl = `${location.origin}/user/${userId}/${pathSuffix}/`;
+    const sortParam = pathSuffix === 'watchlist' ? 'sort=date_added,desc' : '';
 
     const allIds = [];
     const seen = new Set();
@@ -302,7 +303,10 @@
     let validPage = false;
 
     for (let page = 1; page <= 15; page++) {
-      const url = page === 1 ? baseUrl : `${baseUrl}?page=${page}`;
+      const params = [];
+      if (sortParam) params.push(sortParam);
+      if (page > 1) params.push(`page=${page}`);
+      const url = params.length ? `${baseUrl}?${params.join('&')}` : baseUrl;
       const resp = await fetch(url, { credentials: 'include', cache: 'no-store' });
       if (!resp.ok) {
         if (page === 1) throw new Error(`IMDb ${pathSuffix} HTTP ${resp.status}`);
@@ -414,7 +418,8 @@
     const userId = getUserId();
     const nonce = Date.now() + '_' + Math.random().toString(36).slice(2, 8);
     const key = KEY_COLLECT_PREFIX + pathSuffix;
-    const url = `${location.origin}/user/${userId}/${pathSuffix}/#ca_collect=${encodeURIComponent(pathSuffix)}&ca_nonce=${encodeURIComponent(nonce)}`;
+    const sortQuery = pathSuffix === 'watchlist' ? '?sort=date_added,desc' : '';
+    const url = `${location.origin}/user/${userId}/${pathSuffix}/${sortQuery}#ca_collect=${encodeURIComponent(pathSuffix)}&ca_nonce=${encodeURIComponent(nonce)}`;
 
     return new Promise((resolve) => {
       let settled = false;
@@ -523,21 +528,22 @@
     try {
       const userId = getUserId();
       const onWatchlist = /\/user\/[^/]+\/watchlist(\/|$|\?)/i.test(location.pathname);
+      const onWatchlistDesc = onWatchlist && /sort=(?:date_added|list_order)(?:%2C|,)desc/i.test(location.search);
       const onRatings = /\/user\/[^/]+\/ratings(\/|$|\?)/i.test(location.pathname);
 
-      let watchlistRes = onWatchlist ? extractFromDocument(document, false) : null;
+      let watchlistRes = onWatchlistDesc ? extractFromDocument(document, false) : null;
       let ratingsRes = onRatings ? extractFromDocument(document, true) : null;
 
       showToast('<div style="font-weight:600;color:#d4a373;margin-bottom:4px;">Cinema Archive Sync</div>Чтение Watchlist и Ratings с IMDb...');
 
       const [wlFetch, rtFetch] = await Promise.all([
-        onWatchlist ? Promise.resolve(watchlistRes) : fetchImdbList('watchlist', false).catch(() => null),
+        onWatchlistDesc ? Promise.resolve(watchlistRes) : fetchImdbList('watchlist', false).catch(() => null),
         onRatings ? Promise.resolve(ratingsRes) : fetchImdbList('ratings', true).catch(() => null)
       ]);
       watchlistRes = wlFetch;
       ratingsRes = rtFetch;
 
-      const needWatchlistTab = !onWatchlist && (!watchlistRes || !watchlistRes.validPage || !watchlistRes.isCompleteList);
+      const needWatchlistTab = !onWatchlistDesc && (!watchlistRes || !watchlistRes.validPage || !watchlistRes.isCompleteList);
       const needRatingsTab = !onRatings && (!ratingsRes || !ratingsRes.validPage || !ratingsRes.isCompleteList || Object.keys(ratingsRes.ratings || {}).length === 0);
 
       if (needWatchlistTab) {
@@ -567,7 +573,7 @@
           const got = watchlistRes.ids.length;
           const total = watchlistRes.totalCount;
           warnings.push(
-            `Watchlist загружен частично (${got} из ${total}) — <a href="https://www.imdb.com/user/${encodeURIComponent(userId)}/watchlist/" style="color:#d4a373;text-decoration:underline;">откройте Watchlist</a>, прокрутите до конца и нажмите Sync.`
+            `Watchlist загружен частично (${got} из ${total}) — <a href="https://www.imdb.com/user/${encodeURIComponent(userId)}/watchlist/?sort=date_added,desc" style="color:#d4a373;text-decoration:underline;">откройте Watchlist</a>, прокрутите до конца и нажмите Sync.`
           );
         }
       }
