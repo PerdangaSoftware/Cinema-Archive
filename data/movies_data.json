@@ -1089,6 +1089,7 @@
     }
   ],
   "watched_ids": [
+    "tt29002950",
     "tt10236164",
     "tt35538033",
     "tt0123948",
@@ -1263,10 +1264,31 @@
     "tt15398776",
     "tt5537002",
     "tt14849194",
-    "tt21027780",
-    "tt29002950"
+    "tt21027780"
   ],
   "watched_archive": [
+    {
+      "Position": "",
+      "Const": "tt29002950",
+      "Created": "2025-05-26",
+      "Modified": "2025-05-26",
+      "Description": "",
+      "Title": "Resurrection",
+      "Original Title": "Kuang ye shi dai",
+      "URL": "https://www.imdb.com/title/tt29002950/",
+      "Title Type": "Movie",
+      "IMDb Rating": "7.2",
+      "Runtime (mins)": "160",
+      "Year": "2025",
+      "Genres": "Drama, Sci-Fi",
+      "Num Votes": "6136",
+      "Release Date": "2025-11-22",
+      "Directors": "Bi Gan",
+      "Your Rating": "7",
+      "Date Rated": "",
+      "Poster": "https://m.media-amazon.com/images/M/MV5BZGQ2ODE0M2QtODUzMS00OGIyLTlmZWItZGMwM2E2MDg5YWUxXkEyXkFqcGc@._V1_FMjpg_UX600_.jpg",
+      "Trailer": "62EUwsiXYXY"
+    },
     {
       "Position": "",
       "Const": "tt10236164",
@@ -4397,28 +4419,6 @@
       "Your Rating": "8",
       "Date Rated": "",
       "Poster": "https://m.media-amazon.com/images/M/MV5BZjNkY2M5NWMtZjJiMy00YTZmLWI2NWEtZTI0MjhmNDc4ZThmXkEyXkFqcGc@._V1_QL75_UX380_CR0,0,380,562_.jpg"
-    },
-    {
-      "Position": "",
-      "Const": "tt29002950",
-      "Created": "2025-05-26",
-      "Modified": "2025-05-26",
-      "Description": "",
-      "Title": "Resurrection",
-      "Original Title": "Kuang ye shi dai",
-      "URL": "https://www.imdb.com/title/tt29002950/",
-      "Title Type": "Movie",
-      "IMDb Rating": "7.2",
-      "Runtime (mins)": "160",
-      "Year": "2025",
-      "Genres": "Drama, Sci-Fi",
-      "Num Votes": "6136",
-      "Release Date": "2025-11-22",
-      "Directors": "Bi Gan",
-      "Your Rating": "7",
-      "Date Rated": "",
-      "Poster": "https://m.media-amazon.com/images/M/MV5BZGQ2ODE0M2QtODUzMS00OGIyLTlmZWItZGMwM2E2MDg5YWUxXkEyXkFqcGc@._V1_FMjpg_UX600_.jpg",
-      "Trailer": "62EUwsiXYXY"
     }
   ],
   "ratings": {
