@@ -7,6 +7,7 @@ import random
 import argparse
 import urllib.request
 import urllib.error
+import urllib.parse
 import html
 try:
     from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -23,7 +24,9 @@ IMDB_SYNC_PATH = os.path.join(DATA_DIR, 'imdb_sync.json')
 INDEX_HTML_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'index.html')
 
 IMDB_ID_RE = re.compile(r'^tt\d{7,10}$')
+YOUTUBE_ID_RE = re.compile(r'^[A-Za-z0-9_-]{11}$')
 MAX_WORKERS = 6
+MAX_TRAILER_FETCH_PER_RUN = 30
 
 
 def is_imdb_id(val):
@@ -197,6 +200,140 @@ def fetch_posters_batch(consts):
     return _run_batch(fetch_poster, consts)
 
 
+def is_youtube_id(val):
+    return isinstance(val, str) and bool(YOUTUBE_ID_RE.match(val.strip()))
+
+
+def _extract_cinemeta_trailer(meta):
+    if not isinstance(meta, dict):
+        return ''
+    trailers = meta.get('trailers')
+    if isinstance(trailers, list):
+        for t in trailers:
+            if isinstance(t, dict) and t.get('type') == 'Trailer' and is_youtube_id(t.get('source', '')):
+                return t['source'].strip()
+        for t in trailers:
+            if isinstance(t, dict) and is_youtube_id(t.get('source', '')):
+                return t['source'].strip()
+    streams = meta.get('trailerStreams')
+    if isinstance(streams, list):
+        for s in streams:
+            if isinstance(s, dict) and is_youtube_id(s.get('ytId', '')):
+                return s['ytId'].strip()
+    return ''
+
+
+def fetch_cinemeta_trailer(const, title_type=''):
+    if not is_imdb_id(const):
+        return ''
+    is_series = isinstance(title_type, str) and ('series' in title_type.lower() or 'tv' in title_type.lower())
+    kinds = ['series', 'movie'] if is_series else ['movie', 'series']
+    for kind in kinds:
+        text = _fetch_text(f'https://v3-cinemeta.strem.io/meta/{kind}/{const}.json', timeout=6, retries=1)
+        if not text:
+            continue
+        try:
+            d = json.loads(text)
+        except Exception:
+            continue
+        yt_id = _extract_cinemeta_trailer(d.get('meta'))
+        if yt_id:
+            return yt_id
+    return ''
+
+
+def extract_first_youtube_video_id(html_text):
+    if not html_text:
+        return ''
+    m = re.search(r'var ytInitialData\s*=\s*(\{.*?\});</script>', html_text)
+    if not m:
+        return ''
+    try:
+        data = json.loads(m.group(1))
+    except Exception:
+        return ''
+
+    sections = (
+        data.get('contents', {})
+        .get('twoColumnSearchResultsRenderer', {})
+        .get('primaryContents', {})
+        .get('sectionListRenderer', {})
+        .get('contents', [])
+    )
+    for sec in sections:
+        items = sec.get('itemSectionRenderer', {}).get('contents', [])
+        for item in items:
+            vr = item.get('videoRenderer')
+            if isinstance(vr, dict):
+                vid = vr.get('videoId', '')
+                if is_youtube_id(vid):
+                    return vid.strip()
+    return ''
+
+
+def fetch_youtube_trailer(title, year='', director=''):
+    if not title:
+        return ''
+    year_m = re.search(r'\b(19\d{2}|20\d{2})\b', str(year or ''))
+    year_str = year_m.group(1) if year_m else ''
+    first_dir = director.split(',')[0].strip() if director else ''
+    query = ' '.join(p for p in (title, year_str, first_dir, 'official trailer') if p).strip()
+    url = f'https://www.youtube.com/results?search_query={urllib.parse.quote_plus(query)}'
+    headers = {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+        'Accept-Language': 'en-US,en;q=0.9',
+        'Cookie': 'CONSENT=YES+cb'
+    }
+    html_text = None
+    for attempt in range(2):
+        try:
+            req = urllib.request.Request(url, headers=headers)
+            with urllib.request.urlopen(req, timeout=8) as resp:
+                html_text = resp.read().decode('utf-8', errors='ignore')
+            break
+        except Exception:
+            if attempt == 0:
+                time.sleep(0.5)
+    return extract_first_youtube_video_id(html_text)
+
+
+def fetch_movie_trailer(movie):
+    if not isinstance(movie, dict):
+        return ''
+    const = (movie.get('Const') or '').strip()
+    yt_id = fetch_cinemeta_trailer(const, movie.get('Title Type', ''))
+    if yt_id:
+        return yt_id
+    return fetch_youtube_trailer(movie.get('Title', ''), movie.get('Year', ''), movie.get('Directors', ''))
+
+
+def fetch_trailers_batch(movies_map, consts):
+    results = {}
+    unique = [c for c in dict.fromkeys(consts) if is_imdb_id(c) and c in movies_map]
+    if not unique:
+        return results
+    if ThreadPoolExecutor is None:
+        for c in unique:
+            try:
+                val = fetch_movie_trailer(movies_map[c])
+                if val:
+                    results[c] = val
+            except Exception:
+                pass
+        return results
+    with ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
+        future_map = {pool.submit(fetch_movie_trailer, movies_map[c]): c for c in unique}
+        for future in as_completed(future_map):
+            c = future_map[future]
+            try:
+                val = future.result()
+                if val:
+                    results[c] = val
+            except Exception:
+                pass
+    return results
+
+
 def load_csv(csv_path):
     movies = []
     for enc in ('utf-8', 'utf-8-sig', 'cp1252', 'latin-1'):
@@ -304,6 +441,7 @@ def main():
     parser.add_argument('--add-comingsoon', help='Add IMDb Const to Coming Soon')
     parser.add_argument('--add-fav', help='Add IMDb Const to Favorites')
     parser.add_argument('--random', action='store_true', help='Pick random film from Ready to Watch')
+    parser.add_argument('--all-trailers', action='store_true', help='Fetch trailers for all missing films without per-run limit')
     args = parser.parse_args()
 
     curated = load_json(CURATED_PATH, {'favorites': [], 'top10_to_watch': [], 'awaiting_digital': [], 'watched': [], 'ratings': {}, 'cinema_pick': '', 'yearly_top10': {}, 'yearly_top10_order': []})
@@ -316,6 +454,9 @@ def main():
         curated['yearly_top10_order'] = []
 
     posters = load_json(POSTERS_PATH, {})
+    trailers = load_json(TRAILERS_PATH, {})
+    if not isinstance(trailers, dict):
+        trailers = {}
     existing_data = load_json(MOVIES_DATA_PATH, {'favorites': [], 'to_watch': [], 'waiting': [], 'watched_ids': [], 'watched_archive': [], 'ratings': {}, 'all': []})
 
     env_ids = os.environ.get('INPUT_IDS', '').strip()
@@ -624,6 +765,30 @@ def main():
                 year_list.append(top_item)
         yearly_top10[year] = year_list
 
+    priority_trailer_consts = list(dict.fromkeys(
+        [m['Const'] for m in to_watch if m.get('Const')]
+        + [m['Const'] for m in waiting if m.get('Const')]
+        + [m['Const'] for m in favorites if m.get('Const')]
+        + [m['Const'] for m in all_movies if m.get('Const')]
+        + [m['Const'] for yl in yearly_top10.values() for m in yl if m.get('Const')]
+        + [m['Const'] for m in watched_archive if m.get('Const')]
+    ))
+    missing_trailers = [
+        c for c in priority_trailer_consts
+        if not is_youtube_id(trailers.get(c, '')) and c in all_movies_map
+    ]
+    if not args.all_trailers:
+        missing_trailers = missing_trailers[:MAX_TRAILER_FETCH_PER_RUN]
+
+    new_trailers_count = 0
+    if missing_trailers:
+        print(f'Fetching trailers for {len(missing_trailers)} films (workers={MAX_WORKERS})...')
+        fetched_trailers = fetch_trailers_batch(all_movies_map, missing_trailers)
+        for const, yt_id in fetched_trailers.items():
+            if is_youtube_id(yt_id):
+                trailers[const] = yt_id
+                new_trailers_count += 1
+
     final_data = {
         'favorites': favorites,
         'to_watch': to_watch,
@@ -639,6 +804,7 @@ def main():
 
     save_json(CURATED_PATH, curated)
     save_json(POSTERS_PATH, posters)
+    save_json(TRAILERS_PATH, trailers)
     save_json(MOVIES_DATA_PATH, final_data)
     update_index_html(INDEX_HTML_PATH, final_data)
 
@@ -655,6 +821,8 @@ def main():
     print(f'- User ratings total: {len(ratings_map)}')
     if new_posters_count > 0:
         print(f'- New posters fetched: {new_posters_count}')
+    if new_trailers_count > 0:
+        print(f'- New trailers fetched: {new_trailers_count}')
 
 
 if __name__ == '__main__':
