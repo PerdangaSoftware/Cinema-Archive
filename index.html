@@ -1671,6 +1671,202 @@
     border-color: var(--accent-gold);
     box-shadow: 0 0 0 1px var(--accent-gold);
   }
+
+  dialog.trailer-dialog {
+    margin: auto;
+    padding: 0;
+    border: 1px solid var(--border-light);
+    border-radius: 6px;
+    background: var(--bg-card);
+    color: var(--text-primary);
+    width: min(960px, calc(100vw - 32px));
+    max-width: 960px;
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+    box-shadow: 0 32px 80px rgba(0, 0, 0, 0.72);
+  }
+  dialog.trailer-dialog[open] {
+    animation: trailerDialogIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  dialog.trailer-dialog:modal {
+    overscroll-behavior: contain;
+  }
+  dialog.trailer-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.84);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
+  @keyframes trailerDialogIn {
+    from {
+      opacity: 0;
+      transform: scale(0.97) translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+    }
+  }
+  .trailer-dialog-shell {
+    display: flex;
+    flex-direction: column;
+  }
+  .trailer-dialog-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 20px 24px 16px;
+    border-bottom: 1px solid var(--border-light);
+  }
+  .trailer-dialog-heading {
+    min-width: 0;
+  }
+  .trailer-dialog-title {
+    font-family: var(--font-serif);
+    font-size: 1.75rem;
+    font-weight: 600;
+    line-height: 1.15;
+    color: var(--text-primary);
+    margin: 0;
+  }
+  .trailer-dialog-meta {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    margin-top: 6px;
+  }
+  .trailer-close-btn {
+    position: static;
+    flex-shrink: 0;
+    width: 34px;
+    height: 34px;
+    border-radius: 2px;
+    border: 1px solid var(--border-light);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+  }
+  .trailer-close-btn:hover {
+    border-color: var(--text-primary);
+    color: var(--text-primary);
+  }
+  .trailer-stage {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #050507;
+    overflow: hidden;
+  }
+  .trailer-iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+  }
+  .trailer-backdrop-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: blur(24px) brightness(0.32);
+    transform: scale(1.12);
+    pointer-events: none;
+  }
+  .trailer-state {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 24px;
+    text-align: center;
+    color: #f4f4f6;
+  }
+  .trailer-spinner {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.18);
+    border-top-color: var(--accent-gold);
+    animation: trailerSpin 0.75s linear infinite;
+  }
+  @keyframes trailerSpin {
+    to { transform: rotate(360deg); }
+  }
+  .trailer-state-title {
+    font-family: var(--font-serif);
+    font-size: 1.4rem;
+    font-weight: 600;
+    color: #f4f4f6;
+  }
+  .trailer-state-sub {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(244, 244, 246, 0.72);
+    max-width: 420px;
+  }
+  .trailer-state-btn {
+    border-color: var(--accent-gold);
+    background: var(--accent-gold);
+    color: #09090b;
+  }
+  .trailer-state-btn:hover {
+    background: #f4f4f6;
+    border-color: #f4f4f6;
+    color: #09090b;
+  }
+  .trailer-dialog-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 14px 24px;
+    border-top: 1px solid var(--border-light);
+    background: var(--bg-subtle);
+  }
+  .trailer-dialog-hint {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .trailer-dialog-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  @media (max-width: 640px) {
+    dialog.trailer-dialog {
+      width: calc(100vw - 16px);
+      max-height: calc(100dvh - 16px);
+    }
+    .trailer-dialog-header {
+      padding: 14px 16px 12px;
+    }
+    .trailer-dialog-title {
+      font-size: 1.35rem;
+    }
+    .trailer-dialog-footer {
+      padding: 12px 16px;
+    }
+  }
 </style>
 </head>
 <body>
@@ -3303,16 +3499,208 @@
     document.getElementById('randomModal').classList.remove('active');
   }
 
-  function openTrailer(constId, titleEnc, year, directorEnc) {
-    const videoId = trailersData[constId];
-    if (videoId) {
-      window.open(`https://www.youtube.com/watch?v=${videoId}`, '_blank');
+  const YOUTUBE_ID_RE = /^[A-Za-z0-9_-]{11}$/;
+  const sessionTrailerCache = {};
+  let trailerRequestSeq = 0;
+  let trailerDialogBound = false;
+
+  function safeDecodeUri(val) {
+    if (!val) return '';
+    try {
+      return decodeURIComponent(val);
+    } catch (e) {
+      return String(val);
+    }
+  }
+
+  function buildYoutubeSearchUrl(title, year, director) {
+    const cleanDirector = (director || '').replace(/^DIR\.\s*/i, '');
+    const query = `${title || ''} ${year || ''} ${cleanDirector} official trailer`.replace(/\s+/g, ' ').trim();
+    return `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`;
+  }
+
+  function extractYoutubeIdFromCinemeta(meta) {
+    if (!meta || typeof meta !== 'object') return '';
+    if (Array.isArray(meta.trailers)) {
+      const preferred = meta.trailers.find(t => t && t.type === 'Trailer' && typeof t.source === 'string' && YOUTUBE_ID_RE.test(t.source.trim()));
+      if (preferred) return preferred.source.trim();
+      const anyTrailer = meta.trailers.find(t => t && typeof t.source === 'string' && YOUTUBE_ID_RE.test(t.source.trim()));
+      if (anyTrailer) return anyTrailer.source.trim();
+    }
+    if (Array.isArray(meta.trailerStreams)) {
+      const stream = meta.trailerStreams.find(t => t && typeof t.ytId === 'string' && YOUTUBE_ID_RE.test(t.ytId.trim()));
+      if (stream) return stream.ytId.trim();
+    }
+    return '';
+  }
+
+  async function fetchCinemetaTrailer(constId, titleType) {
+    if (!/^tt\d{7,10}$/.test(constId)) return '';
+    const isSeries = typeof titleType === 'string' && /series|tv/i.test(titleType);
+    const kinds = isSeries ? ['series', 'movie'] : ['movie', 'series'];
+    for (const kind of kinds) {
+      try {
+        const resp = await fetch(`https://v3-cinemeta.strem.io/meta/${kind}/${encodeURIComponent(constId)}.json`);
+        if (!resp.ok) continue;
+        const data = await resp.json();
+        const ytId = extractYoutubeIdFromCinemeta(data && data.meta);
+        if (ytId) return ytId;
+      } catch (e) {}
+    }
+    return '';
+  }
+
+  function initTrailerDialog() {
+    if (trailerDialogBound) return;
+    const dialog = document.getElementById('trailerDialog');
+    if (!dialog) return;
+    trailerDialogBound = true;
+
+    dialog.addEventListener('close', () => {
+      trailerRequestSeq++;
+      const stage = document.getElementById('trailerStage');
+      if (stage) stage.innerHTML = '';
+      dialog.returnValue = '';
+    });
+
+    if (!('closedBy' in HTMLDialogElement.prototype)) {
+      const isOutside = (e) => {
+        const r = dialog.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      };
+      let pressedOutside = false;
+      dialog.addEventListener('pointerdown', (e) => {
+        pressedOutside = isOutside(e);
+      });
+      dialog.addEventListener('pointerup', (e) => {
+        if (pressedOutside && isOutside(e)) {
+          dialog.close();
+        }
+        pressedOutside = false;
+      });
+    }
+  }
+
+  function renderTrailerStageState(stage, posterUrl, innerHtml) {
+    const bgHtml = posterUrl
+      ? `<img src="${escapeHtml(posterUrl)}" alt="" class="trailer-backdrop-img" referrerpolicy="no-referrer">`
+      : '';
+    stage.innerHTML = `${bgHtml}<div class="trailer-state">${innerHtml}</div>`;
+  }
+
+  function mountTrailerIframe(stage, videoId, title) {
+    stage.innerHTML = '';
+    const iframe = document.createElement('iframe');
+    iframe.className = 'trailer-iframe';
+    iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?autoplay=1&rel=0&modestbranding=1&playsinline=1`;
+    iframe.title = `${title || 'Film'} — Official Trailer`;
+    iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+    iframe.allowFullscreen = true;
+    iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+    stage.appendChild(iframe);
+  }
+
+  async function openTrailer(constId, titleEnc, year, directorEnc) {
+    initTrailerDialog();
+    const dialog = document.getElementById('trailerDialog');
+    const stage = document.getElementById('trailerStage');
+    const eyebrowEl = document.getElementById('trailerDialogEyebrow');
+    const titleEl = document.getElementById('trailerDialogTitle');
+    const metaEl = document.getElementById('trailerDialogMeta');
+    const hintEl = document.getElementById('trailerDialogHint');
+    const ytLinkEl = document.getElementById('trailerYoutubeLink');
+    const imdbLinkEl = document.getElementById('trailerImdbLink');
+
+    const id = safeDecodeUri(constId).trim();
+    const movie = getMovieByConst(id);
+    const title = (movie && movie.Title) || safeDecodeUri(titleEnc) || 'Untitled';
+    const yearVal = (movie && movie.Year) || safeDecodeUri(year) || '';
+    const director = (movie && movie.Directors) || safeDecodeUri(directorEnc).replace(/^DIR\.\s*/i, '');
+    const runtime = movie && movie['Runtime (mins)'] ? `${movie['Runtime (mins)']} MIN` : '';
+    const imdbRating = movie && movie['IMDb Rating'] ? `IMDb ★ ${movie['IMDb Rating']}` : '';
+    const posterUrl = movie && movie.Poster ? formatPoster(movie.Poster) : '';
+    const imdbUrl = (movie && movie.URL) || (id ? `https://www.imdb.com/title/${id}/` : 'https://www.imdb.com/');
+    const searchUrl = buildYoutubeSearchUrl(title, yearVal, director);
+
+    if (!dialog || !stage) {
+      const directId = trailersData[id] || (movie && movie.Trailer) || '';
+      window.open(directId ? `https://www.youtube.com/watch?v=${directId}` : searchUrl, '_blank', 'noopener,noreferrer');
       return;
     }
-    const title = decodeURIComponent(titleEnc || '');
-    const director = decodeURIComponent(directorEnc || '').replace(/^DIR\.\s*/i, '');
-    const query = `${title} ${year} ${director} official trailer`.trim();
-    window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`, '_blank');
+
+    const reqSeq = ++trailerRequestSeq;
+
+    const eyebrowParts = ['Official Trailer'];
+    if (yearVal) eyebrowParts.push(yearVal);
+    if (runtime) eyebrowParts.push(runtime);
+    eyebrowEl.textContent = eyebrowParts.join(' • ');
+    titleEl.textContent = title;
+
+    const metaParts = [];
+    if (director) metaParts.push('DIR. ' + director);
+    if (imdbRating) metaParts.push(imdbRating);
+    metaEl.textContent = metaParts.join(' • ');
+    metaEl.style.display = metaParts.length ? '' : 'none';
+
+    imdbLinkEl.href = imdbUrl;
+    ytLinkEl.href = searchUrl;
+    ytLinkEl.innerHTML = 'Search YouTube &nearr;';
+
+    const applyVideo = (videoId) => {
+      ytLinkEl.href = `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`;
+      ytLinkEl.innerHTML = 'Watch on YouTube &nearr;';
+      hintEl.textContent = location.protocol.startsWith('http')
+        ? 'YouTube • Esc or click outside to close'
+        : 'Local file mode — if embed is blocked, use Watch on YouTube';
+      mountTrailerIframe(stage, videoId, title);
+    };
+
+    const applyNotFound = () => {
+      ytLinkEl.href = searchUrl;
+      ytLinkEl.innerHTML = 'Search YouTube &nearr;';
+      hintEl.textContent = 'Direct trailer unavailable • Esc to close';
+      renderTrailerStageState(
+        stage,
+        posterUrl,
+        `<div class="trailer-state-title">Trailer not available inline</div>
+         <div class="trailer-state-sub">No embeddable YouTube trailer was found for this title.</div>
+         <a href="${escapeHtml(searchUrl)}" target="_blank" rel="noopener noreferrer" class="modal-btn trailer-state-btn">Search on YouTube &nearr;</a>`
+      );
+    };
+
+    const cachedRaw = trailersData[id] || (movie && movie.Trailer) || (Object.prototype.hasOwnProperty.call(sessionTrailerCache, id) ? sessionTrailerCache[id] : null);
+
+    if (!dialog.open) {
+      dialog.showModal();
+    }
+
+    if (typeof cachedRaw === 'string' && YOUTUBE_ID_RE.test(cachedRaw.trim())) {
+      applyVideo(cachedRaw.trim());
+      return;
+    }
+
+    if (cachedRaw === '') {
+      applyNotFound();
+      return;
+    }
+
+    hintEl.textContent = 'Looking up trailer...';
+    renderTrailerStageState(
+      stage,
+      posterUrl,
+      `<div class="trailer-spinner" aria-hidden="true"></div>
+       <div class="trailer-state-sub">Loading trailer...</div>`
+    );
+
+    const resolvedId = await fetchCinemetaTrailer(id, movie && movie['Title Type']);
+    if (reqSeq !== trailerRequestSeq || !dialog.open) return;
+
+    sessionTrailerCache[id] = resolvedId || '';
+    if (resolvedId) {
+      applyVideo(resolvedId);
+    } else {
+      applyNotFound();
+    }
   }
 
   function openTrailerFromRandom() {
@@ -3583,6 +3971,7 @@
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
+      if (document.querySelector('dialog[open]')) return;
       closeRandomModal();
       closeRateModal();
     }
@@ -3664,6 +4053,32 @@
     </div>
   </div>
 </div>
+
+<dialog class="trailer-dialog" id="trailerDialog" closedby="any" aria-labelledby="trailerDialogTitle">
+  <div class="trailer-dialog-shell">
+    <div class="trailer-dialog-header">
+      <div class="trailer-dialog-heading">
+        <div class="modal-eyebrow" id="trailerDialogEyebrow">Official Trailer</div>
+        <h1 class="trailer-dialog-title" id="trailerDialogTitle"></h1>
+        <div class="trailer-dialog-meta" id="trailerDialogMeta"></div>
+      </div>
+      <form method="dialog">
+        <button type="submit" class="modal-close-btn trailer-close-btn" aria-label="Close trailer" autofocus>&times;</button>
+      </form>
+    </div>
+    <div class="trailer-stage" id="trailerStage"></div>
+    <div class="trailer-dialog-footer">
+      <span class="trailer-dialog-hint" id="trailerDialogHint">YouTube &bull; Esc to close</span>
+      <div class="trailer-dialog-actions">
+        <a href="#" target="_blank" rel="noopener noreferrer" class="modal-btn primary" id="trailerYoutubeLink">Watch on YouTube &nearr;</a>
+        <a href="#" target="_blank" rel="noopener noreferrer" class="modal-btn" id="trailerImdbLink">IMDb &rarr;</a>
+        <form method="dialog">
+          <button type="submit" class="modal-btn">Close</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</dialog>
 
 <div class="toast-notification" id="toastNotice"></div>
 </body>
